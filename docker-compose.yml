@@ -1,0 +1,42 @@
+services:
+  # 1. 데이터베이스 서비스
+  db:
+    image: postgres:15
+    container_name: dump-db
+    restart: always
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: dumpdb
+    volumes:
+      - ./db_data:/var/lib/postgresql/data # 데이터 영구 저장을 위해 로컬 폴더와 연결
+
+  # 2. 백엔드 서비스 (Spring Boot)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dump-backend
+    restart: always
+    ports:
+      - "9999:9999"
+    depends_on:
+      - db
+    environment:
+      # DB 컨테이너 이름인 'db'를 호스트 주소로 사용합니다.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/dumpdb
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+  # 3. 프론트엔드 서비스 (React)
+  frontend:
+    build: ./frontend
+    container_name: dump-frontend
+    restart: always
+    ports:
+      - "3100:3100"
+    stdin_open: true # React 개발 서버가 종료되지 않게 설정
+    tty: true
